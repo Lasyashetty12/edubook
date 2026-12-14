@@ -1,20 +1,26 @@
 import type { CSSProperties } from "react";
-// Built into the page code: some mobile browsers show a blank box for images that load separately.
-import logo from "../assets/logo.webp";
+import { LOGO_BASE, LOGO_PATHS, LOGO_SIZE } from "../assets/logoShapes";
 
 interface LogoProps {
   size?: number;
   className?: string;
 }
 
-/** The Manchester Technologies emblem. */
+// Drawn as vector shapes, not an image file: phones set to block pictures still show it.
 export default function Logo({ size = 58, className = "" }: LogoProps) {
+  const half = LOGO_SIZE / 2;
   return (
-    <span
+    <svg
       className={`logo ${className}`}
+      viewBox={`0 0 ${LOGO_SIZE} ${LOGO_SIZE}`}
       role="img"
       aria-label="Manchester Technologies logo"
-      style={{ "--logo-size": `${size}px`, backgroundImage: `url(${logo})` } as CSSProperties}
-    />
+      style={{ "--logo-size": `${size}px` } as CSSProperties}
+    >
+      <circle cx={half} cy={half} r={half} fill={LOGO_BASE} />
+      {LOGO_PATHS.map(([fill, d]) => (
+        <path key={fill} fill={fill} d={d} />
+      ))}
+    </svg>
   );
 }

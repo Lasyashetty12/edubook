@@ -7,12 +7,22 @@ const TILT = 0.28; // how far the orbit plane is rolled
 
 /**
  * A book with exam "planets" circling it. Planets grow and pass in front on the near side,
- * shrink and pass behind on the far side. Hover or tap the book to open it; tap again to close.
+ * shrink and pass behind on the far side. With a mouse the book opens on hover only; on touch, tap to open and tap again to close.
  */
 export default function HeroScene() {
   const scene = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const bookRef = useRef<HTMLButtonElement>(null);
+
+  const pointer = useRef("");
+  const closing = useRef(0);
+  const hover = (over: boolean) => {
+    window.clearTimeout(closing.current);
+    if (over) setOpen(true);
+    // A short wait, so brushing the edge does not snap the cover shut.
+    else closing.current = window.setTimeout(() => setOpen(false), 350);
+  };
+  useEffect(() => () => window.clearTimeout(closing.current), []);
 
   // Tapping anywhere else closes the book again.
   useEffect(() => {
@@ -130,10 +140,15 @@ export default function HeroScene() {
               aria-pressed={open}
               ref={bookRef}
               aria-label="Open or close the sample book"
-              // A mouse opens it by hovering; touch and keyboard open and close it by tapping.
-              onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
-              onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
-              onClick={() => setOpen((v) => !v)}
+              // A mouse only hovers (clicking does nothing); touch and keyboard open and close it by tapping.
+              onPointerEnter={(e) => e.pointerType === "mouse" && hover(true)}
+              onPointerLeave={(e) => e.pointerType === "mouse" && hover(false)}
+              onPointerDown={(e) => (pointer.current = e.pointerType)}
+              onClick={(e) => {
+                // e.detail is 0 for keyboard presses.
+                if (e.detail && pointer.current === "mouse") return;
+                setOpen((v) => !v);
+              }}
             >
               <span className="leaf back-board" />
               <span className="leaf inner">

@@ -92,7 +92,7 @@ a { color: inherit; }
 }
 .site-header.scrolled { background: rgba(6, 6, 6, 0.94); border-color: var(--line-soft); }
 .nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
-.logo { display: inline-block; flex-shrink: 0; width: var(--logo-size); height: var(--logo-size); aspect-ratio: 1; border-radius: 50%; background-size: cover; box-shadow: 0 0 0 1.5px var(--gold), 0 0 14px rgba(232, 184, 74, 0.35); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.logo { display: inline-block; flex-shrink: 0; width: var(--logo-size); height: var(--logo-size); aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--gold), 0 0 14px rgba(232, 184, 74, 0.35); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
 .brand .logo { width: 52px; height: 52px; }
 .brand-divider { width: 1px; height: 40px; background: var(--gold); }
@@ -365,14 +365,14 @@ section.container:not(.hero) { padding-top: 72px; padding-bottom: 72px; }
 .planet-body i { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff6cf, var(--gold) 45%, #4a3206 100%); box-shadow: 0 0 12px rgba(251, 227, 142, 0.7); }
 .book-stage { position: absolute; z-index: 2; left: 50%; top: 50%; width: 0; height: 0; perspective: 1100px; }
 .book-float, .book-tilt { position: absolute; transform-style: preserve-3d; }
-.book { position: absolute; display: block; width: calc(var(--bh) * 0.76); height: var(--bh); left: calc(var(--bh) * -0.38); top: calc(var(--bh) * -0.5); padding: 0; background: none; border: 0; color: var(--text); font-family: inherit; cursor: pointer; transform-style: preserve-3d; transform: rotateY(-20deg); transition: transform 0.8s var(--ease); }
+.book { position: absolute; display: block; width: calc(var(--bh) * 0.76); height: var(--bh); left: calc(var(--bh) * -0.38); top: calc(var(--bh) * -0.5); padding: 0; background: none; border: 0; color: var(--text); font-family: inherit; cursor: pointer; transform-style: preserve-3d; transform: rotateY(-20deg); transition: transform 1.5s cubic-bezier(0.45, 0, 0.25, 1); }
 .leaf, .cover, .book .face, .spine { position: absolute; display: block; }
 .leaf, .cover { inset: 0; border-radius: 6px 14px 14px 6px; }
 .back-board { background: #0b0b0b; border: 2px solid var(--gold); transform: translateZ(-20px); box-shadow: 0 0 60px rgba(232, 184, 74, 0.22); }
 .leaf.inner { inset: 6px 8px 6px 2px; display: flex; flex-direction: column; gap: 8px; padding: 22px 18px; text-align: left; background: linear-gradient(90deg, #d9d2bc, #fffdf4 14%); color: #222; font-size: calc(var(--bh) * 0.038); line-height: 1.45; transform: translateZ(10px); }
 .leaf.inner b { font-family: var(--display); font-size: 1.4em; border-bottom: 2px solid var(--gold); padding-bottom: 4px; }
 .leaf.inner em { margin-top: auto; color: #7a5a0c; font-weight: 700; font-style: normal; }
-.cover { transform-origin: left center; transform-style: preserve-3d; transform: translateZ(20px); transition: transform 0.9s var(--ease); }
+.cover { transform-origin: left center; transform-style: preserve-3d; transform: translateZ(20px); transition: transform 1.5s cubic-bezier(0.45, 0, 0.25, 1); }
 .book .face { inset: 0; border-radius: inherit; backface-visibility: hidden; }
 .book .face.front { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3%; padding: 8%; text-align: center; background: linear-gradient(165deg, #222 0%, #050505 70%); border: 2px solid var(--gold); transform: none; }
 .book .face.front::before { content: ""; position: absolute; left: 10px; top: 10px; bottom: 10px; width: 3px; background: var(--gold); opacity: 0.6; }
@@ -429,7 +429,11 @@ section.container:not(.hero) { padding-top: 72px; padding-bottom: 72px; }
 }
 
 /* While the sample page is open, the orbit steps back so nothing covers the text. */
-.scene:has(.book.open) :is(.planet, .orbit) { visibility: hidden; }
+.planet { pointer-events: none; transition: filter 0.8s ease; }
+.orbit { transition: opacity 0.8s ease; }
+.scene:has(.book.open) .planet { filter: opacity(0); }
+.scene:has(.book.open) .orbit { opacity: 0; }
+@media (hover: hover) and (pointer: fine) { .book { cursor: default; } }
 
 /* Elements waiting to slide in start off to the side; never let that widen the page. */
 main { overflow-x: clip; }
