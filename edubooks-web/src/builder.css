@@ -46,3 +46,5 @@
 /* Keep question figures a readable size on screen and in print */
 .q-img { width: auto; max-width: min(100%, 380px); max-height: 260px; object-fit: contain; }
 @media print { .q-img { max-width: 260px; max-height: 200px; } }
+
+.notice .sample { display: block; margin-top: 10px; }

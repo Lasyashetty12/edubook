@@ -7,11 +7,22 @@ const TILT = 0.28; // how far the orbit plane is rolled
 
 /**
  * A book with exam "planets" circling it. Planets grow and pass in front on the near side,
- * shrink and pass behind on the far side. Hover or tap the book to open the cover.
+ * shrink and pass behind on the far side. Hover or tap the book to open it; tap again to close.
  */
 export default function HeroScene() {
   const scene = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const bookRef = useRef<HTMLButtonElement>(null);
+
+  // Tapping anywhere else closes the book again.
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => {
+      if (!bookRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
 
   useEffect(() => {
     const root = scene.current!;
@@ -117,8 +128,12 @@ export default function HeroScene() {
               type="button"
               className={`book ${open ? "open" : ""}`}
               aria-pressed={open}
-              aria-label="Open the sample book"
-              onClick={() => setOpen(!open)}
+              ref={bookRef}
+              aria-label="Open or close the sample book"
+              // A mouse opens it by hovering; touch and keyboard open and close it by tapping.
+              onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
+              onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
+              onClick={() => setOpen((v) => !v)}
             >
               <span className="leaf back-board" />
               <span className="leaf inner">

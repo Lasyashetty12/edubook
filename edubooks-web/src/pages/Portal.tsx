@@ -6,6 +6,7 @@ import {
   changePassword,
   createDemo,
   createUser,
+  deleteUser,
   giveFullAccess,
   getMe,
   listAudit,
@@ -37,6 +38,7 @@ const ACTIONS: Record<string, string> = {
   "user.updated": "User updated",
   "user.enabled": "User enabled",
   "user.disabled": "User disabled",
+  "user.deleted": "User deleted",
   "password.reset": "Password reset",
   "password.changed": "Password changed",
   "enquiry.handled": "Enquiry handled",
@@ -45,16 +47,22 @@ const ACTIONS: Record<string, string> = {
   "demo.upgraded": "Demo made full account",
 };
 
+const DEMO_DAYS = [1, 3, 7, 14, 30];
+
+// The last page seen of each list, shown at once while a fresh copy loads. Cleared when the account changes.
+const seen = new Map<string, Paged<unknown>>();
+let seenBy = "";
+
 const when = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "Never";
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Please try again.");
 
 /** Loads one page of a list, and sends the person to sign in if the session has ended. */
-function usePaged<T>(load: (page: number) => Promise<Paged<T>>) {
+function usePaged<T>(name: string, load: (page: number) => Promise<Paged<T>>) {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<Paged<T> | null>(null);
+  const [data, setData] = useState<Paged<T> | null>(() => (seen.get(name) as Paged<T>) ?? null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
 
@@ -63,6 +71,7 @@ function usePaged<T>(load: (page: number) => Promise<Paged<T>>) {
     load(page).then(
       (result) => {
         if (stale) return;
+        if (result.page === 1) seen.set(name, result);
         setData(result);
         setError("");
       },
@@ -75,7 +84,7 @@ function usePaged<T>(load: (page: number) => Promise<Paged<T>>) {
     return () => {
       stale = true;
     };
-  }, [load, page, version, navigate]);
+  }, [name, load, page, version, navigate]);
 
   return { data, error, setError, setPage, reload: useCallback(() => setVersion((v) => v + 1), []) };
 }
@@ -154,9 +163,10 @@ type Editing = { kind: "new" } | { kind: "edit" | "password"; user: ManagedUser 
 function Users({ me, demoOnly = false }: { me: Me; demoOnly?: boolean }) {
   const [term, setTerm] = useState("");
   const load = useCallback((page: number) => listUsers(page, term, demoOnly), [term, demoOnly]);
-  const { data, error, setError, setPage, reload } = usePaged(load);
+  const { data, error, setError, setPage, reload } = usePaged(demoOnly ? "demos" : "users", load);
   const [editing, setEditing] = useState<Editing>(null);
   const [saved, setSaved] = useState("");
+  const [asDemo, setAsDemo] = useState(demoOnly);
 
   function done(text: string) {
     setEditing(null);
@@ -166,6 +176,7 @@ function Users({ me, demoOnly = false }: { me: Me; demoOnly?: boolean }) {
 
   function open(next: Editing) {
     setSaved("");
+    setAsDemo(demoOnly);
     setEditing(next);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -175,6 +186,16 @@ function Users({ me, demoOnly = false }: { me: Me; demoOnly?: boolean }) {
     try {
       await updateUser(user.id, { active: !user.active });
       done(`${user.username} is now ${user.active ? "disabled" : "enabled"}.`);
+    } catch (e) {
+      setError(messageOf(e));
+    }
+  }
+
+  async function remove(user: ManagedUser) {
+    if (!window.confirm(`Delete ${user.username} permanently? This can't be undone.`)) return;
+    try {
+      await deleteUser(user.id);
+      done(`Deleted ${user.username}.`);
     } catch (e) {
       setError(messageOf(e));
     }
@@ -220,6 +241,7 @@ function Users({ me, demoOnly = false }: { me: Me; demoOnly?: boolean }) {
               loginLimit: Number(f.get("loginLimit")),
               isAdmin: f.get("isAdmin") === "on",
               isDemo: f.get("isDemo") === "on",
+              demoDays: Number(f.get("demoDays") ?? 7),
             });
             done(`Created ${user.username}.`);
           }}
@@ -227,9 +249,21 @@ function Users({ me, demoOnly = false }: { me: Me; demoOnly?: boolean }) {
           <Field label="Name" name="name" />
           <Field label="Email" name="email" type="email" />
           <Field label="Username (login)" name="username" />
-          <Field label="Password" name="password" type="password" autoComplete="new-password" hint="At least 12 characters, not a common password." />
+          <Field label="Password" name="password" type="password" autoComplete="new-password" hint="At least 6 characters, not a common password." />
           <Field label="Login limit" name="loginLimit" type="number" min={0} max={100} defaultValue={1} hint="Devices signed in at once. 0 = no limit." />
-          <label className="check"><input type="checkbox" name="isDemo" defaultChecked={demoOnly} /> Demo account (7 days, limited)</label>
+          <label className="check">
+            <input type="checkbox" name="isDemo" checked={asDemo} onChange={(e) => setAsDemo(e.target.checked)} /> Demo account (limited access)
+          </label>
+          {asDemo && (
+            <div className="field">
+              <label htmlFor="p-demoDays">Demo length</label>
+              <select id="p-demoDays" name="demoDays" defaultValue={7}>
+                {DEMO_DAYS.map((d) => (
+                  <option key={d} value={d}>{d} day{d === 1 ? "" : "s"}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <label className="check"><input type="checkbox" name="isAdmin" /> Administrator</label>
         </ActionForm>
       )}
@@ -298,6 +332,7 @@ function Users({ me, demoOnly = false }: { me: Me; demoOnly?: boolean }) {
                       <>
                         <button onClick={() => open({ kind: "password", user: u })}>Reset password</button>
                         <button onClick={() => toggle(u)}>{u.active ? "Disable" : "Enable"}</button>
+                        <button className="danger" onClick={() => remove(u)}>Delete</button>
                       </>
                     )}
                   </div>
@@ -347,8 +382,8 @@ function DemoAccess({ enquiry, done }: { enquiry: EnquiryRow; done: () => void }
       )}
       <div className="row-actions">
         <select aria-label="Demo length" value={days} onChange={(e) => setDays(Number(e.target.value))}>
-          {[3, 7, 14, 30].map((d) => (
-            <option key={d} value={d}>{d} days</option>
+          {DEMO_DAYS.map((d) => (
+            <option key={d} value={d}>{d} day{d === 1 ? "" : "s"}</option>
           ))}
         </select>
         <button onClick={create} disabled={busy}>
@@ -372,7 +407,7 @@ function DemoAccess({ enquiry, done }: { enquiry: EnquiryRow; done: () => void }
 }
 
 function Enquiries() {
-  const { data, error, setError, setPage, reload } = usePaged(listEnquiries);
+  const { data, error, setError, setPage, reload } = usePaged("enquiries", listEnquiries);
 
   return (
     <>
@@ -408,12 +443,12 @@ function Enquiries() {
 }
 
 function Audit() {
-  const { data, error, setPage, reload } = usePaged(listAudit);
+  const { data, error, setPage, reload } = usePaged("audit", listAudit);
 
   return (
     <>
       <div className="portal-bar">
-        <span className="muted">{data ? `${data.count} entries, newest first` : ""}</span>
+        <span className="muted">{data ? `Latest ${data.count} entries, newest first` : ""}</span>
         <button className="btn btn-ghost btn-small" onClick={reload}>Refresh</button>
       </div>
       <Status error={error} loading={!data} empty={data?.count === 0 ? "Nothing recorded yet." : undefined} />
@@ -481,7 +516,11 @@ export default function Portal() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    getMe().then(setMe, (e) => {
+    getMe().then((user) => {
+      if (user.username !== seenBy) seen.clear();
+      seenBy = user.username;
+      setMe(user);
+    }, (e) => {
       if (e instanceof AuthRequiredError) navigate("/login", { replace: true });
       else setError(messageOf(e));
     });

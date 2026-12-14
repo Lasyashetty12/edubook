@@ -177,7 +177,7 @@ export async function submitEnquiry(input: EnquiryInput): Promise<void> {
 
 // ---- Signed-in changes (admin portal) ----
 
-export async function send<T>(method: "POST" | "PATCH", path: string, data: unknown): Promise<T> {
+export async function send<T>(method: "POST" | "PATCH" | "DELETE", path: string, data: unknown): Promise<T> {
   const token = await getCsrfToken();
   const res = await fetch(`${API_BASE}/api/${path}`, {
     method,

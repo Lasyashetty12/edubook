@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 
 type Star = { x: number; y: number; z: number; phase: number; glint: boolean };
-type Spark = { x: number; y: number; vx: number; vy: number; life: number };
 
 const newStar = (z = Math.random()): Star => ({
   x: Math.random() * 2 - 1,
@@ -12,7 +11,7 @@ const newStar = (z = Math.random()): Star => ({
   glint: Math.random() < 0.09,
 });
 
-/** Gold glitter in 3D behind the page: drifts towards the viewer and reacts to the pointer and clicks. */
+/** Gold glitter in 3D behind the page: drifts towards the viewer and moves away from the pointer. */
 export default function Galaxy() {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -36,7 +35,6 @@ export default function Galaxy() {
     let w = 0;
     let h = 0;
     let stars: Star[] = [];
-    let sparks: Spark[] = [];
     const pointer = { x: -999, y: -999 };
     const camera = { x: 0, y: 0 };
 
@@ -84,15 +82,6 @@ export default function Galaxy() {
         ctx!.globalAlpha = 1;
       }
 
-      sparks = sparks.filter((p) => p.life > 0);
-      for (const p of sparks) {
-        p.x += p.vx * step;
-        p.y += p.vy * step;
-        p.vy += 0.05 * step;
-        p.life -= 0.02 * step;
-        ctx!.globalAlpha = Math.max(0, p.life);
-        ctx!.drawImage(glow, p.x - 5, p.y - 5, 10, 10);
-      }
       ctx!.globalAlpha = 1;
     }
 
@@ -124,21 +113,13 @@ export default function Galaxy() {
     const leave = () => {
       pointer.x = pointer.y = -999;
     };
-    const burst = (e: PointerEvent) => {
-      move(e);
-      for (let i = 0; i < 22; i++) {
-        const a = (i / 22) * Math.PI * 2;
-        const v = 1.5 + Math.random() * 3;
-        sparks.push({ x: e.clientX, y: e.clientY, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1 });
-      }
-    };
     const release = (e: PointerEvent) => e.pointerType !== "mouse" && leave();
 
     resize();
     window.addEventListener("resize", resize);
     if (!still) {
       window.addEventListener("pointermove", move, { passive: true });
-      window.addEventListener("pointerdown", burst, { passive: true });
+      window.addEventListener("pointerdown", move, { passive: true });
       window.addEventListener("pointerup", release, { passive: true });
       document.documentElement.addEventListener("pointerleave", leave);
       gsap.ticker.add(tick);
@@ -147,7 +128,7 @@ export default function Galaxy() {
       gsap.ticker.remove(tick);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerdown", burst);
+      window.removeEventListener("pointerdown", move);
       window.removeEventListener("pointerup", release);
       document.documentElement.removeEventListener("pointerleave", leave);
     };

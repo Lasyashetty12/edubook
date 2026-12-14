@@ -93,7 +93,7 @@ a { color: inherit; }
 .site-header.scrolled { background: rgba(6, 6, 6, 0.94); border-color: var(--line-soft); }
 .nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
-.brand svg { flex-shrink: 0; width: 50px; height: 50px; }
+.brand img { width: 52px; height: 52px; }
 .brand-divider { width: 1px; height: 40px; background: var(--gold); }
 .brand-name { font-family: var(--display); font-weight: 700; font-size: 17px; letter-spacing: 2px; line-height: 1.15; }
 .brand-tag { font-size: 9px; letter-spacing: 2.5px; color: var(--gold); margin-top: 3px; }
@@ -296,7 +296,7 @@ section { padding: 72px 0; }
   section { padding: 52px 0; }
   .row2 { grid-template-columns: 1fr; gap: 0; }
   .brand-divider, .brand-tag { display: none; }
-  .brand svg { width: 42px; height: 42px; }
+  .brand img { width: 46px; height: 46px; }
   .brand-name { font-size: 14px; }
   .login-card { padding: 28px 20px; }
   .qcard { padding: 16px; }
@@ -375,15 +375,15 @@ section.container:not(.hero) { padding-top: 72px; padding-bottom: 72px; }
 .book .face { inset: 0; border-radius: inherit; backface-visibility: hidden; }
 .book .face.front { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3%; padding: 8%; text-align: center; background: linear-gradient(165deg, #222 0%, #050505 70%); border: 2px solid var(--gold); transform: none; }
 .book .face.front::before { content: ""; position: absolute; left: 10px; top: 10px; bottom: 10px; width: 3px; background: var(--gold); opacity: 0.6; }
-.book .face.front svg { width: 34%; height: auto; }
+.book .face.front img { width: 34%; height: auto; }
 .book .face.inside { background: #17140b; border: 2px solid var(--gold-lo); transform: rotateY(180deg); }
 .c-brand { font-size: calc(var(--bh) * 0.028); letter-spacing: 2px; color: var(--gold); }
 .c-title { font-family: var(--display); font-weight: 700; font-size: calc(var(--bh) * 0.09); line-height: 1.1; }
 .c-sub { font-size: calc(var(--bh) * 0.033); letter-spacing: 2px; color: var(--muted); }
 .spine { width: 40px; top: 0; bottom: 0; left: -20px; background: linear-gradient(90deg, #7a5410, #e8b84a 50%, #7a5410); transform: rotateY(90deg); }
 .book.open { transform: rotateY(-6deg); }
-.book.open .cover, .book:focus-visible .cover { transform: translateZ(20px) rotateY(-118deg); }
-@media (hover: hover) { .book:hover { transform: rotateY(-6deg); } .book:hover .cover { transform: translateZ(20px) rotateY(-118deg); } }
+.book.open .cover { transform: translateZ(20px) rotateY(-118deg); }
+.book { -webkit-tap-highlight-color: transparent; }
 
 /* ---------- Pointer spotlight on cards ---------- */
 .spot { position: relative; }
@@ -428,8 +428,7 @@ section.container:not(.hero) { padding-top: 72px; padding-bottom: 72px; }
 }
 
 /* While the sample page is open, the orbit steps back so nothing covers the text. */
-.scene:has(.book.open, .book:focus-visible) :is(.planet, .orbit) { visibility: hidden; }
-@media (hover: hover) { .scene:has(.book:hover) :is(.planet, .orbit) { visibility: hidden; } }
+.scene:has(.book.open) :is(.planet, .orbit) { visibility: hidden; }
 
 /* Elements waiting to slide in start off to the side; never let that widen the page. */
 main { overflow-x: clip; }

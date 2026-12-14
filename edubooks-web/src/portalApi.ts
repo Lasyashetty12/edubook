@@ -64,6 +64,8 @@ export const getMe = () => get<Me>("auth/me/");
 export const listUsers = (page: number, q: string, demoOnly = false) =>
   get<Paged<ManagedUser>>(`admin/users/?page=${page}&q=${encodeURIComponent(q)}${demoOnly ? "&demo=1" : ""}`);
 
+export const deleteUser = (id: number) => send<{ ok: boolean }>("DELETE", `admin/users/${id}/`, {});
+
 export const giveFullAccess = (id: number) => send<ManagedUser>("PATCH", `admin/users/${id}/`, { demo: false });
 
 export const createDemo = (enquiry: number, days: number) =>
@@ -77,6 +79,7 @@ export const createUser = (input: {
   loginLimit: number;
   isAdmin: boolean;
   isDemo: boolean;
+  demoDays: number;
 }) => send<ManagedUser>("POST", "admin/users/", input);
 
 export const updateUser = (id: number, input: Partial<Pick<ManagedUser, "name" | "email" | "loginLimit" | "active">>) =>

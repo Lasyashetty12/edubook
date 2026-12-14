@@ -21,6 +21,7 @@ from .models import ActiveSession, AuditLog, Enquiry, UserProfile
 
 User = get_user_model()
 PAGE_SIZE = 25
+AUDIT_SHOWN = 50
 
 
 def error(message, status=400):
@@ -131,7 +132,7 @@ def password_problem(password, user):
 @staff_only
 def users(request):
     if request.method == "GET":
-        queryset = User.objects.order_by("username")
+        queryset = User.objects.select_related("profile").order_by("username")
         if request.GET.get("demo") == "1":
             queryset = queryset.filter(is_staff=False, profile__demo_expires__isnull=False)
         term = request.GET.get("q", "").strip()
@@ -190,12 +191,21 @@ def managed_user(request, pk):
 
 
 @csrf_protect
-@require_http_methods(["PATCH"])
+@require_http_methods(["PATCH", "DELETE"])
 @staff_only
 def user_detail(request, pk):
     user, bad = managed_user(request, pk)
     if bad:
         return bad
+    if request.method == "DELETE":
+        if user.pk == request.user.pk:
+            return error("You can't delete your own account.")
+        username = user.get_username()
+        with transaction.atomic():
+            end_sessions(user)
+            user.delete()  # audit entries stay, with the name they were recorded under
+            audit(request, "user.deleted", username)
+        return JsonResponse({"ok": True})
     data = body_of(request)
     if data is None:
         return error("Invalid request.")
@@ -230,7 +240,8 @@ def user_detail(request, pk):
             audit(request, "user.enabled" if active else "user.disabled", user.get_username())
             if not active:
                 end_sessions(user)
-    return JsonResponse(user_json(user))
+    # Read again: the saved profile may differ from the one loaded with the request.
+    return JsonResponse(user_json(User.objects.select_related("profile").get(pk=user.pk)))
 
 
 @csrf_protect
@@ -339,7 +350,7 @@ def enquiry_demo(request, pk):
 @require_GET
 @staff_only
 def enquiries(request):
-    return page_of(request, Enquiry.objects.all(), enquiry_json)
+    return page_of(request, Enquiry.objects.select_related("demo_user__profile"), enquiry_json)
 
 
 @csrf_protect
@@ -361,7 +372,8 @@ def enquiry_detail(request, pk):
 @require_GET
 @staff_only
 def audit_log(request):
-    return page_of(request, AuditLog.objects.all(), lambda row: {
+    recent = AuditLog.objects.all()[:AUDIT_SHOWN]  # newest first; older rows stay in the database
+    rows = [{
         "id": row.pk,
         "at": row.created_at.isoformat(),
         "actor": row.actor_name,
@@ -369,4 +381,5 @@ def audit_log(request):
         "target": row.target,
         "detail": row.detail,
         "ip": row.ip,
-    })
+    } for row in recent]
+    return JsonResponse({"count": len(rows), "page": 1, "pages": 1, "results": rows})

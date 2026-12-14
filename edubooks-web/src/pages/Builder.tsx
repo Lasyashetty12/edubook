@@ -293,6 +293,30 @@ export default function Builder() {
   const shownSelected = useCountUp(items.length, 250);
   const activeFilters = [subject, cls, chapter, exam, term].filter(Boolean).length;
 
+  // Demo visitors can see a finished book in one click, without picking questions first.
+  const [sampleWanted, setSampleWanted] = useState(false);
+
+  useEffect(() => {
+    if (!sampleWanted) return;
+    if (error) return setSampleWanted(false);
+    if (loading || !visible.length) return;
+    setSampleWanted(false);
+    addAllVisible();
+    openPreview();
+    // addAllVisible and openPreview only use the current values read here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sampleWanted, loading, visible, error]);
+
+  function previewSample() {
+    if (items.length) return openPreview();
+    if (!ready) {
+      setSubject("Physics");
+      setCls("11");
+      setChapter("");
+    }
+    setSampleWanted(true);
+  }
+
   function openPreview() {
     setShowPreview(true);
     // Wait for the preview to render before scrolling to it.
@@ -329,6 +353,9 @@ export default function Builder() {
           <div className="notice">
             Demo access until {new Date(demo.expires).toLocaleDateString(undefined, { dateStyle: "medium" })}. Each search shows{" "}
             {demo.limit} questions and a book holds {demo.limit}. Answers and downloading are part of the full version.
+            <button type="button" className="btn btn-gold btn-small sample" onClick={previewSample} disabled={sampleWanted}>
+              {sampleWanted ? "Preparing…" : "Preview a sample book"}
+            </button>
           </div>
         )}
 

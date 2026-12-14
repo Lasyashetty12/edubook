@@ -1,12 +1,13 @@
 // Turns the selected questions into an ordered list of blocks, then packs the blocks into pages.
 import type { Question } from "../api";
 
-export type Level = "subject" | "class" | "chapter" | "difficulty";
+export type Level = "subject" | "class" | "chapter" | "concept" | "difficulty";
 
 export const LEVELS: [Level, string][] = [
   ["subject", "Subject"],
   ["class", "Class"],
   ["chapter", "Chapter"],
+  ["concept", "Concept"],
   ["difficulty", "Difficulty"],
 ];
 
@@ -17,6 +18,7 @@ const valueOf: Record<Level, (q: Question) => string> = {
   subject: (q) => q.subject,
   class: (q) => q.cls,
   chapter: (q) => q.chapter,
+  concept: (q) => q.concept.trim() || "Other questions", // some questions have no concept recorded
   difficulty: (q) => q.difficulty,
 };
 
@@ -24,6 +26,7 @@ const compare: Record<Level, (a: string, b: string) => number> = {
   subject: (a, b) => SUBJECT_ORDER.indexOf(a) - SUBJECT_ORDER.indexOf(b),
   class: (a, b) => a.localeCompare(b, undefined, { numeric: true }),
   chapter: (a, b) => a.localeCompare(b),
+  concept: (a, b) => a.localeCompare(b),
   difficulty: (a, b) => DIFFICULTY_ORDER.indexOf(a) - DIFFICULTY_ORDER.indexOf(b),
 };
 
@@ -63,7 +66,8 @@ export function buildBlocks(items: Question[], levels: Level[]) {
     if (changed >= 0) {
       for (let depth = changed; depth < path.length; depth++) {
         const id = `h${entries.length}`;
-        const part = depth === 0 ? ++parts : undefined;
+        // Concepts are often only a few questions long, so they never start a new Part on a new page.
+        const part = depth === 0 && levels[0] !== "concept" ? ++parts : undefined;
         const entry = { id, depth, title: path[depth], part, from: number, to: number };
         entries.push(entry);
         open[depth] = entry;
