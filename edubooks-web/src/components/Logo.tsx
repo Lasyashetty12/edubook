@@ -1,4 +1,6 @@
-import logo from "../assets/logo.png";
+import type { CSSProperties } from "react";
+// Built into the page code: some mobile browsers show a blank box for images that load separately.
+import logo from "../assets/logo.webp";
 
 interface LogoProps {
   size?: number;
@@ -6,6 +8,13 @@ interface LogoProps {
 }
 
 /** The Manchester Technologies emblem. */
-export default function Logo({ size = 58, className }: LogoProps) {
-  return <img src={logo} width={size} height={size} className={className} alt="Manchester Technologies logo" style={{ borderRadius: "50%", flexShrink: 0, boxShadow: "0 0 0 1.5px var(--gold), 0 0 14px rgba(232, 184, 74, 0.35)" }} />;
+export default function Logo({ size = 58, className = "" }: LogoProps) {
+  return (
+    <span
+      className={`logo ${className}`}
+      role="img"
+      aria-label="Manchester Technologies logo"
+      style={{ "--logo-size": `${size}px`, backgroundImage: `url(${logo})` } as CSSProperties}
+    />
+  );
 }
