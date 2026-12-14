@@ -141,10 +141,15 @@ export async function logout(): Promise<void> {
   csrfToken = null;
 }
 
-export async function fetchMe(): Promise<{ username: string } | null> {
+export interface SessionUser {
+  username: string;
+  demo: { expires: string; limit: number } | null;
+}
+
+export async function fetchMe(): Promise<SessionUser | null> {
   const res = await fetch(`${API_BASE}/api/auth/me/`, { credentials: "include" });
   if (!res.ok) return null;
-  return (await res.json()) as { username: string };
+  return (await res.json()) as SessionUser;
 }
 
 // ---- Landing page enquiry form ----

@@ -31,6 +31,22 @@ def audit(request, action, target="", detail="", actor=None):
     )
 
 
+DEMO_QUESTIONS = 10  # per search, and per book
+
+
+def demo_expires(user):
+    """When a demo account stops working. None for a full account."""
+    if user.is_staff:
+        return None
+    profile = UserProfile.objects.filter(user=user).first()
+    return profile.demo_expires if profile else None
+
+
+def demo_ended(user):
+    until = demo_expires(user)
+    return until is not None and until <= timezone.now()
+
+
 def login_limit(user):
     """How many devices may be signed in at once. 0 means no limit."""
     profile = UserProfile.objects.filter(user=user).first()

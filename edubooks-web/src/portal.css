@@ -53,3 +53,9 @@ td > .tag:first-child, header > .tag { margin-left: 0; }
   .portal-table td::before { content: attr(data-label); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
   .portal-table tr td:last-child { border-bottom: 0; }
 }
+
+.demo-access { margin-bottom: 12px; }
+.demo-access select { background: #0b0b0b; color: inherit; border: 1px solid var(--line-soft); border-radius: 6px; font: inherit; font-size: 13px; padding: 4px 8px; }
+.demo-access .notice { margin: 10px 0 0; }
+.demo-access pre { font-family: inherit; white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 8px; }
+.enquiry-list article.off { opacity: 1; border-style: dashed; }

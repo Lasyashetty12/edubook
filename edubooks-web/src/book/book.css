@@ -55,6 +55,9 @@
 .cover-motto { margin-top: 24px; font-size: 13px; letter-spacing: 4px; color: #b9ae8f; }
 .cover-art { display: none; } /* drawings appear in the printed or downloaded book only */
 
+/* Demo books are marked on every page, including anything printed from the browser menu. */
+.sheets.demo .sheet::after { content: "DEMO"; position: absolute; inset: 0; display: grid; place-items: center; font: 800 150px/1 var(--display); letter-spacing: 16px; color: rgba(184, 134, 11, 0.16); transform: rotate(-35deg); pointer-events: none; }
+
 @page { size: A4; margin: 0; }
 
 @media print {

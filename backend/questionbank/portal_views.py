@@ -1,5 +1,8 @@
 """Admin portal API (staff only) and the signed-in user's own password change."""
 import json
+import re
+import secrets
+from datetime import timedelta
 from functools import wraps
 
 from django.contrib.auth import get_user_model, update_session_auth_hash
@@ -9,10 +12,11 @@ from django.core.paginator import Paginator
 from django.core.validators import validate_email
 from django.db import transaction
 from django.http import JsonResponse
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .accounts import audit, end_sessions, login_limit, track_session
+from .accounts import audit, demo_expires, end_sessions, login_limit, track_session
 from .models import ActiveSession, AuditLog, Enquiry, UserProfile
 
 User = get_user_model()
@@ -69,7 +73,17 @@ def user_json(user):
         "lastLogin": user.last_login.isoformat() if user.last_login else None,
         "active": user.is_active,
         "isAdmin": user.is_staff,
+        "demoExpires": until.isoformat() if (until := demo_expires(user)) else None,
     }
+
+
+def demo_end(days):
+    """A demo lasting `days` from now (1 to 30, 7 if not given)."""
+    try:
+        days = int(days)
+    except (TypeError, ValueError):
+        days = 7
+    return timezone.now() + timedelta(days=max(1, min(days, 30)))
 
 
 def clean_details(data, current=None):
@@ -81,6 +95,10 @@ def clean_details(data, current=None):
             return None, "Enter a name (up to 150 characters)."
     if current is None or "email" in data:
         values["email"] = str(data.get("email", "")).strip()
+        # Demo logins made from an enquiry have no email address.
+        if not values["email"] and current is not None and demo_expires(current):
+            del values["email"]
+    if "email" in values:
         try:
             validate_email(values["email"])
         except ValidationError:
@@ -114,6 +132,8 @@ def password_problem(password, user):
 def users(request):
     if request.method == "GET":
         queryset = User.objects.order_by("username")
+        if request.GET.get("demo") == "1":
+            queryset = queryset.filter(is_staff=False, profile__demo_expires__isnull=False)
         term = request.GET.get("q", "").strip()
         if term:
             queryset = (
@@ -129,6 +149,7 @@ def users(request):
     username = str(data.get("username", "")).strip()
     password = str(data.get("password", ""))
     make_admin = data.get("isAdmin") is True
+    demo = data.get("isDemo") is True and not make_admin
     if make_admin and not request.user.is_superuser:
         return error("Only a superuser can create administrators.", 403)
     values, problem = clean_details(data)
@@ -151,8 +172,10 @@ def users(request):
         candidate.is_staff = make_admin
         candidate.set_password(password)
         candidate.save()
-        UserProfile.objects.create(user=candidate, login_limit=values["limit"])
-        audit(request, "user.created", username, "administrator" if make_admin else "")
+        UserProfile.objects.create(
+            user=candidate, login_limit=values["limit"], demo_expires=demo_end(data.get("demoDays")) if demo else None
+        )
+        audit(request, "user.created", username, "administrator" if make_admin else "demo" if demo else "")
     return JsonResponse(user_json(candidate), status=201)
 
 
@@ -198,6 +221,9 @@ def user_detail(request, pk):
         if "limit" in values and values["limit"] != login_limit(user):
             UserProfile.objects.update_or_create(user=user, defaults={"login_limit": values["limit"]})
             changed.append(f"login limit {values['limit'] or 'none'}")
+        if data.get("demo") is False and demo_expires(user):
+            UserProfile.objects.filter(user=user).update(demo_expires=None)
+            audit(request, "demo.upgraded", user.get_username(), "given full access")
         if changed:
             audit(request, "user.updated", user.get_username(), ", ".join(changed))
         if was_active != active:
@@ -239,6 +265,8 @@ def change_password(request):
     if data is None:
         return error("Invalid request.")
     user = request.user
+    if demo_expires(user):
+        return error("Demo accounts can't change the password.", 403)
     if not user.check_password(str(data.get("currentPassword", ""))):
         return error("Your current password is not correct.")
     new = str(data.get("newPassword", ""))
@@ -265,7 +293,47 @@ def enquiry_json(item):
         "message": item.message,
         "createdAt": item.created_at.isoformat(),
         "handled": item.handled,
+        "demo": demo_summary(item.demo_user),
     }
+
+
+def demo_summary(user):
+    until = demo_expires(user) if user else None
+    if not until:
+        return None
+    return {"username": user.get_username(), "expires": until.isoformat(), "ended": until <= timezone.now()}
+
+
+@csrf_protect
+@require_POST
+@staff_only
+def enquiry_demo(request, pk):
+    """Create a demo login for an enquiry, or renew the one it already has with a new password."""
+    item = Enquiry.objects.filter(pk=pk).first()
+    if item is None:
+        return error("Enquiry not found.", 404)
+    data = body_of(request)
+    if data is None:
+        return error("Invalid request.")
+
+    user = item.demo_user
+    if user and not demo_expires(user):
+        return error(f"{user.get_username()} already has full access.")
+    password = secrets.token_urlsafe(12)
+    until = demo_end(data.get("days"))
+    with transaction.atomic():
+        if user is None:
+            slug = re.sub(r"[^a-z0-9]+", "", item.institution.lower())[:12] or "guest"
+            user = User(username=f"demo-{slug}-{secrets.token_hex(2)}", first_name=item.name[:150])
+        user.is_active = True
+        user.set_password(password)
+        user.save()
+        UserProfile.objects.update_or_create(user=user, defaults={"demo_expires": until, "login_limit": 1})
+        end_sessions(user)
+        item.demo_user, item.handled = user, True
+        item.save(update_fields=["demo_user", "handled"])
+        audit(request, "demo.created", user.get_username(), item.institution)
+    return JsonResponse({"username": user.get_username(), "password": password, "expires": until.isoformat()}, status=201)
 
 
 @require_GET

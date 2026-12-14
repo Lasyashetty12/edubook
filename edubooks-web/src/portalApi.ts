@@ -6,6 +6,7 @@ export interface Me {
   name: string;
   email: string;
   isAdmin: boolean;
+  demo: { expires: string; limit: number } | null;
 }
 
 export interface ManagedUser {
@@ -17,6 +18,7 @@ export interface ManagedUser {
   lastLogin: string | null;
   active: boolean;
   isAdmin: boolean;
+  demoExpires: string | null;
 }
 
 export interface EnquiryRow {
@@ -27,6 +29,7 @@ export interface EnquiryRow {
   message: string;
   createdAt: string;
   handled: boolean;
+  demo: { username: string; expires: string; ended: boolean } | null;
 }
 
 export interface AuditRow {
@@ -58,8 +61,13 @@ async function get<T>(path: string): Promise<T> {
 
 export const getMe = () => get<Me>("auth/me/");
 
-export const listUsers = (page: number, q: string) =>
-  get<Paged<ManagedUser>>(`admin/users/?page=${page}&q=${encodeURIComponent(q)}`);
+export const listUsers = (page: number, q: string, demoOnly = false) =>
+  get<Paged<ManagedUser>>(`admin/users/?page=${page}&q=${encodeURIComponent(q)}${demoOnly ? "&demo=1" : ""}`);
+
+export const giveFullAccess = (id: number) => send<ManagedUser>("PATCH", `admin/users/${id}/`, { demo: false });
+
+export const createDemo = (enquiry: number, days: number) =>
+  send<{ username: string; password: string; expires: string }>("POST", `admin/enquiries/${enquiry}/demo/`, { days });
 
 export const createUser = (input: {
   username: string;
@@ -68,6 +76,7 @@ export const createUser = (input: {
   password: string;
   loginLimit: number;
   isAdmin: boolean;
+  isDemo: boolean;
 }) => send<ManagedUser>("POST", "admin/users/", input);
 
 export const updateUser = (id: number, input: Partial<Pick<ManagedUser, "name" | "email" | "loginLimit" | "active">>) =>

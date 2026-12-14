@@ -15,6 +15,7 @@ urlpatterns = [
     path("admin/users/<int:pk>/reset-password/", portal_views.reset_password),
     path("admin/enquiries/", portal_views.enquiries),
     path("admin/enquiries/<int:pk>/", portal_views.enquiry_detail),
+    path("admin/enquiries/<int:pk>/demo/", portal_views.enquiry_demo),
     path("admin/audit/", portal_views.audit_log),
     path("questions/meta/", QuestionMetaView.as_view()),
     path("questions/", QuestionListView.as_view()),

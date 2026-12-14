@@ -10,6 +10,8 @@ class Enquiry(models.Model):
     message = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     handled = models.BooleanField(default=False)
+    # The demo login made for this enquiry, if any.
+    demo_user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
 
     class Meta:
         ordering = ["-created_at"]
@@ -24,6 +26,8 @@ class UserProfile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
     # Devices that may be signed in at once; 0 means no limit.
     login_limit = models.PositiveSmallIntegerField(default=1)
+    # Set for demo accounts only: limited access that stops at this time.
+    demo_expires = models.DateTimeField(null=True, blank=True)
 
 
 class ActiveSession(models.Model):

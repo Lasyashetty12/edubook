@@ -4,7 +4,9 @@ import Header from "../components/Header";
 import { AuthRequiredError, logout } from "../api";
 import {
   changePassword,
+  createDemo,
   createUser,
+  giveFullAccess,
   getMe,
   listAudit,
   listEnquiries,
@@ -12,6 +14,7 @@ import {
   resetPassword,
   setEnquiryHandled,
   updateUser,
+  type EnquiryRow,
   type ManagedUser,
   type Me,
   type Paged,
@@ -21,6 +24,7 @@ import "../portal.css";
 const TABS = [
   ["users", "Users"],
   ["enquiries", "Enquiries"],
+  ["demos", "Demo accounts"],
   ["audit", "Audit log"],
   ["profile", "My profile"],
 ] as const;
@@ -37,6 +41,8 @@ const ACTIONS: Record<string, string> = {
   "password.changed": "Password changed",
   "enquiry.handled": "Enquiry handled",
   "enquiry.reopened": "Enquiry reopened",
+  "demo.created": "Demo login created",
+  "demo.upgraded": "Demo made full account",
 };
 
 const when = (iso: string | null) =>
@@ -92,7 +98,7 @@ function Pager({ data, go }: { data: Paged<unknown> | null; go: (page: number) =
   );
 }
 
-function Field(props: { label: string; name: string; type?: string; defaultValue?: string | number; autoComplete?: string; hint?: string; min?: number; max?: number }) {
+function Field(props: { label: string; name: string; type?: string; defaultValue?: string | number; autoComplete?: string; hint?: string; min?: number; max?: number; required?: boolean }) {
   const { label, hint, ...input } = props;
   return (
     <div className="field">
@@ -145,9 +151,9 @@ function ActionForm({ title, submit, run, cancel, children }: {
 
 type Editing = { kind: "new" } | { kind: "edit" | "password"; user: ManagedUser } | null;
 
-function Users({ me }: { me: Me }) {
+function Users({ me, demoOnly = false }: { me: Me; demoOnly?: boolean }) {
   const [term, setTerm] = useState("");
-  const load = useCallback((page: number) => listUsers(page, term), [term]);
+  const load = useCallback((page: number) => listUsers(page, term, demoOnly), [term, demoOnly]);
   const { data, error, setError, setPage, reload } = usePaged(load);
   const [editing, setEditing] = useState<Editing>(null);
   const [saved, setSaved] = useState("");
@@ -169,6 +175,16 @@ function Users({ me }: { me: Me }) {
     try {
       await updateUser(user.id, { active: !user.active });
       done(`${user.username} is now ${user.active ? "disabled" : "enabled"}.`);
+    } catch (e) {
+      setError(messageOf(e));
+    }
+  }
+
+  async function upgrade(user: ManagedUser) {
+    if (!window.confirm(`Give ${user.username} full access? The demo limits are removed.`)) return;
+    try {
+      await giveFullAccess(user.id);
+      done(`${user.username} now has full access.`);
     } catch (e) {
       setError(messageOf(e));
     }
@@ -203,6 +219,7 @@ function Users({ me }: { me: Me }) {
               password: String(f.get("password")),
               loginLimit: Number(f.get("loginLimit")),
               isAdmin: f.get("isAdmin") === "on",
+              isDemo: f.get("isDemo") === "on",
             });
             done(`Created ${user.username}.`);
           }}
@@ -210,8 +227,9 @@ function Users({ me }: { me: Me }) {
           <Field label="Name" name="name" />
           <Field label="Email" name="email" type="email" />
           <Field label="Username (login)" name="username" />
-          <Field label="Password" name="password" type="password" autoComplete="new-password" hint="At least 8 characters, not a common password." />
+          <Field label="Password" name="password" type="password" autoComplete="new-password" hint="At least 12 characters, not a common password." />
           <Field label="Login limit" name="loginLimit" type="number" min={0} max={100} defaultValue={1} hint="Devices signed in at once. 0 = no limit." />
+          <label className="check"><input type="checkbox" name="isDemo" defaultChecked={demoOnly} /> Demo account (7 days, limited)</label>
           <label className="check"><input type="checkbox" name="isAdmin" /> Administrator</label>
         </ActionForm>
       )}
@@ -232,7 +250,7 @@ function Users({ me }: { me: Me }) {
           }}
         >
           <Field label="Name" name="name" defaultValue={editing.user.name} />
-          <Field label="Email" name="email" type="email" defaultValue={editing.user.email} />
+          <Field label="Email" name="email" type="email" defaultValue={editing.user.email} required={!editing.user.demoExpires} />
           <Field label="Login limit" name="loginLimit" type="number" min={0} max={100} defaultValue={editing.user.loginLimit} hint="Devices signed in at once. 0 = no limit." />
         </ActionForm>
       )}
@@ -265,13 +283,17 @@ function Users({ me }: { me: Me }) {
               <tr key={u.id} className={u.active ? "" : "off"}>
                 <td data-label="Name">{u.name || "—"}</td>
                 <td data-label="Email">{u.email || "—"}</td>
-                <td data-label="Login"><span>{u.username}{u.isAdmin && <span className="tag">Admin</span>}</span></td>
+                <td data-label="Login"><span>{u.username}{u.isAdmin && <span className="tag">Admin</span>}{u.demoExpires && <span className="tag">Demo</span>}</span></td>
                 <td data-label="Limit">{u.loginLimit || "None"}</td>
                 <td data-label="Last login">{when(u.lastLogin)}</td>
-                <td data-label="Status"><span className={`tag ${u.active ? "ok" : "bad"}`}>{u.active ? "Active" : "Disabled"}</span></td>
+                <td data-label="Status">
+                  <span className={`tag ${u.active ? "ok" : "bad"}`}>{u.active ? "Active" : "Disabled"}</span>
+                  {u.demoExpires && <span className="muted hint">{new Date(u.demoExpires) > new Date() ? "Ends" : "Ended"} {when(u.demoExpires)}</span>}
+                </td>
                 <td data-label="Actions">
                   <div className="row-actions">
                     <button onClick={() => open({ kind: "edit", user: u })}>Edit</button>
+                    {u.demoExpires && <button onClick={() => upgrade(u)}>Give full access</button>}
                     {u.username !== me.username && (
                       <>
                         <button onClick={() => open({ kind: "password", user: u })}>Reset password</button>
@@ -287,6 +309,65 @@ function Users({ me }: { me: Me }) {
       )}
       <Pager data={data} go={setPage} />
     </>
+  );
+}
+
+/** Creates or renews the demo login for one enquiry and shows the password once. */
+function DemoAccess({ enquiry, done }: { enquiry: EnquiryRow; done: () => void }) {
+  const [days, setDays] = useState(7);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [login, setLogin] = useState<{ username: string; password: string; expires: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  async function create() {
+    setBusy(true);
+    setError("");
+    try {
+      setLogin(await createDemo(enquiry.id, days));
+      setCopied(false);
+      done();
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const message = login
+    ? `Your Manchester EduBooks demo\nSign in: ${window.location.origin}/login\nUsername: ${login.username}\nPassword: ${login.password}\nValid until ${when(login.expires)}`
+    : "";
+
+  return (
+    <div className="demo-access">
+      {enquiry.demo && !login && (
+        <p className="muted small">
+          Demo login <b>{enquiry.demo.username}</b> {enquiry.demo.ended ? "ended" : "ends"} {when(enquiry.demo.expires)}
+        </p>
+      )}
+      <div className="row-actions">
+        <select aria-label="Demo length" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+          {[3, 7, 14, 30].map((d) => (
+            <option key={d} value={d}>{d} days</option>
+          ))}
+        </select>
+        <button onClick={create} disabled={busy}>
+          {busy ? "Working…" : enquiry.demo || login ? "Renew with new password" : "Create demo login"}
+        </button>
+      </div>
+      {error && <div className="notice notice-error" role="alert">{error}</div>}
+      {login && (
+        <div className="notice" role="status">
+          <pre>{message}</pre>
+          <p className="small muted">Send this to {enquiry.name}. The password is not shown again.</p>
+          <div className="row-actions">
+            <button onClick={() => navigator.clipboard.writeText(message).then(() => setCopied(true))}>
+              {copied ? "Copied" : "Copy details"}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -311,6 +392,7 @@ function Enquiries() {
               <span className={`tag ${q.handled ? "ok" : ""}`}>{q.handled ? "Handled" : "New"}</span>
             </header>
             {q.message && <p>{q.message}</p>}
+            <DemoAccess enquiry={q} done={reload} />
             <button
               className="btn btn-ghost btn-small"
               onClick={() => setEnquiryHandled(q.id, !q.handled).then(reload, (e) => setError(messageOf(e)))}
@@ -368,9 +450,12 @@ function Profile({ me }: { me: Me }) {
           <dt>Name</dt><dd>{me.name || "—"}</dd>
           <dt>Email</dt><dd>{me.email || "—"}</dd>
           <dt>Username</dt><dd>{me.username}</dd>
-          <dt>Role</dt><dd>{me.isAdmin ? "Administrator" : "User"}</dd>
+          <dt>Role</dt><dd>{me.isAdmin ? "Administrator" : me.demo ? "Demo" : "User"}</dd>
         </dl>
       </section>
+      {me.demo ? (
+        <p className="muted">Demo access ends {when(me.demo.expires)}.</p>
+      ) : (
       <ActionForm
         title="Change password"
         submit="Change password"
@@ -384,6 +469,7 @@ function Profile({ me }: { me: Me }) {
         <Field label="New password" name="new" type="password" autoComplete="new-password" />
         <Field label="Confirm new password" name="confirm" type="password" autoComplete="new-password" />
       </ActionForm>
+      )}
     </div>
   );
 }
@@ -434,6 +520,7 @@ export default function Portal() {
             </nav>
             {tab === "users" && <Users me={me} />}
             {tab === "enquiries" && <Enquiries />}
+            {tab === "demos" && <Users key="demos" me={me} demoOnly />}
             {tab === "audit" && <Audit />}
             {tab === "profile" && <Profile me={me} />}
           </>

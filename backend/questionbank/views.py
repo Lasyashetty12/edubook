@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import services
+from .accounts import DEMO_QUESTIONS, demo_expires
 
 
 def _route(request):
@@ -48,6 +49,9 @@ class QuestionListView(APIView):
             return bad
         page = _int(request.query_params.get("page"), 1, 1, 10_000)
         page_size = _int(request.query_params.get("page_size"), 25, 1, 100)
+        demo = demo_expires(request.user) is not None
+        if demo:  # a taste of each search: the first few, without answers
+            page, page_size = 1, min(page_size, DEMO_QUESTIONS)
         total, rows = services.list_questions(
             subject,
             cls,
@@ -57,6 +61,8 @@ class QuestionListView(APIView):
             page=page,
             page_size=page_size,
         )
+        if demo:
+            rows = [{**row, "answer": "", "solution": "", "numAnswer": None} for row in rows]
         return Response({
             "count": total,
             "page": page,

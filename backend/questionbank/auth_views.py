@@ -7,12 +7,14 @@ from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 
-from .accounts import audit, enforce_limit, track_session
+from .accounts import DEMO_QUESTIONS, audit, demo_ended, demo_expires, enforce_limit, track_session
 from .models import ActiveSession
 
 
 def _me(user):
+    until = demo_expires(user)
     return {
+        "demo": {"expires": until.isoformat(), "limit": DEMO_QUESTIONS} if until else None,
         "username": user.get_username(),
         "name": user.first_name,
         "email": user.email,
@@ -43,6 +45,10 @@ def login_view(request):
     if user is None or not user.is_active:
         audit(request, "login.failed", username)
         return JsonResponse({"detail": "Incorrect username or password."}, status=401)
+
+    if demo_ended(user):
+        audit(request, "login.failed", username, "demo ended")
+        return JsonResponse({"detail": "Your demo access has ended. Please contact us to continue."}, status=401)
 
     login(request, user)  # rotates the session and CSRF token
     track_session(request, user)

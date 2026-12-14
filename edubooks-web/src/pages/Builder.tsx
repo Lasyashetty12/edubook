@@ -58,7 +58,7 @@ export default function Builder() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const previewRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const [toast, setToast] = useState<{ text: string; undo: Selection } | null>(null);
+  const [toast, setToast] = useState<{ text: string; undo?: Selection } | null>(null);
   const [farDown, setFarDown] = useState(false);
 
   useEffect(() => {
@@ -97,6 +97,8 @@ export default function Builder() {
 
   const navigate = useNavigate();
   const [checking, setChecking] = useState(true);
+  // Set for demo accounts. The server enforces the limits; this keeps the screen in step.
+  const [demo, setDemo] = useState<{ expires: string; limit: number } | null>(null);
 
   // The builder is for signed-in users only. Check the session before showing anything.
   useEffect(() => {
@@ -104,8 +106,16 @@ export default function Builder() {
     fetchMe()
       .then((me) => {
         if (!alive) return;
-        if (me) setChecking(false);
-        else navigate("/login", { replace: true });
+        if (!me) return navigate("/login", { replace: true });
+        setDemo(me.demo);
+        if (me.demo) {
+          // This browser may hold a bigger selection saved by a full account.
+          const { limit } = me.demo;
+          setSelection((prev) =>
+            Object.fromEntries(Object.entries(prev).slice(0, limit).map(([k, q]) => [k, { ...q, answer: "", solution: "" }]))
+          );
+        }
+        setChecking(false);
       })
       .catch(() => {
         if (alive) navigate("/login", { replace: true });
@@ -231,7 +241,11 @@ export default function Builder() {
     return groups;
   }, [items]);
 
+  const demoFull = () =>
+    setToast({ text: `A demo book holds ${demo?.limit} questions` });
+
   function toggleQuestion(q: Question) {
+    if (demo && !selection[keyOf(q)] && items.length >= demo.limit) return demoFull();
     setSelection((prev) => {
       const next = { ...prev };
       const k = keyOf(q);
@@ -242,11 +256,16 @@ export default function Builder() {
   }
 
   function addAllVisible() {
-    const added = visible.filter((q) => !selection[keyOf(q)]).length;
+    let adding = visible.filter((q) => !selection[keyOf(q)]);
+    if (demo) {
+      adding = adding.slice(0, Math.max(0, demo.limit - items.length));
+      if (!adding.length) return demoFull();
+    }
+    const added = adding.length;
     if (added) setToast({ text: `Added ${added} question${added === 1 ? "" : "s"}`, undo: selection });
     setSelection((prev) => {
       const next = { ...prev };
-      visible.forEach((q) => {
+      adding.forEach((q) => {
         next[keyOf(q)] = q;
       });
       return next;
@@ -263,7 +282,7 @@ export default function Builder() {
     setDiffs((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]));
   }
 
-  const hasMore = results.length < total;
+  const hasMore = !demo && results.length < total;
 
   const chips = [
     chapter && { label: chapters.find((c) => c.key === chapter)?.name ?? chapter, clear: () => setChapter("") },
@@ -305,6 +324,13 @@ export default function Builder() {
           <h2 className="gold-text">Build Your Question Book</h2>
           <p className="muted">Filter the question bank, pick what your teachers want students to practise, then preview and print.</p>
         </div>
+
+        {demo && (
+          <div className="notice">
+            Demo access until {new Date(demo.expires).toLocaleDateString(undefined, { dateStyle: "medium" })}. Each search shows{" "}
+            {demo.limit} questions and a book holds {demo.limit}. Answers and downloading are part of the full version.
+          </div>
+        )}
 
         <div className="builder">
           <aside className={`panel sidebar ${filtersOpen ? "filters-open" : ""}`}>
@@ -597,6 +623,7 @@ export default function Builder() {
 
         {showPreview && (
           <BookPreview
+            demo={Boolean(demo)}
             ref={previewRef}
             items={items}
             title={title}
@@ -612,15 +639,17 @@ export default function Builder() {
       {toast && (
         <div className="toast" role="status">
           {toast.text}
-          <button
-            type="button"
-            onClick={() => {
-              setSelection(toast.undo);
-              setToast(null);
-            }}
-          >
-            Undo
-          </button>
+          {toast.undo && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelection(toast.undo!);
+                setToast(null);
+              }}
+            >
+              Undo
+            </button>
+          )}
         </div>
       )}
 

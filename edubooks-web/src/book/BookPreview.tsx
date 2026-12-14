@@ -84,9 +84,11 @@ interface Props {
   title: string;
   inst: string;
   onClose: () => void;
+  /** Watermarks every page and removes the download button. */
+  demo?: boolean;
 }
 
-const BookPreview = forwardRef<HTMLElement, Props>(function BookPreview({ items, title, inst, onClose }, ref) {
+const BookPreview = forwardRef<HTMLElement, Props>(function BookPreview({ items, title, inst, onClose, demo }, ref) {
   const [levels, setLevels] = useState<Level[]>(["subject", "chapter"]);
   const [layout, setLayout] = useState<{ of: Block[]; pages: number[][]; scale: number[] } | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -182,7 +184,7 @@ const BookPreview = forwardRef<HTMLElement, Props>(function BookPreview({ items,
       </div>
 
       <div className="book-stage-wrap" ref={stage}>
-        <div className="sheets" style={{ "--zoom": zoom } as CSSProperties}>
+        <div className={`sheets ${demo ? "demo" : ""}`} style={{ "--zoom": zoom } as CSSProperties}>
           <div className="sheet cover-sheet">
             <div className="cover-frame">
               <Logo size={130} />
@@ -246,9 +248,13 @@ const BookPreview = forwardRef<HTMLElement, Props>(function BookPreview({ items,
         <button className="btn btn-ghost" onClick={onClose}>
           Close preview
         </button>
-        <button className="btn btn-gold" onClick={() => window.print()} disabled={!ready || items.length === 0}>
-          Print / Save as PDF
-        </button>
+        {demo ? (
+          <span className="muted small">Printing and PDF download are part of the full version.</span>
+        ) : (
+          <button className="btn btn-gold" onClick={() => window.print()} disabled={!ready || items.length === 0}>
+            Print / Save as PDF
+          </button>
+        )}
       </div>
     </section>
   );
