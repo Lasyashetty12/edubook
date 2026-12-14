@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Header from "../components/Header";
-import Logo from "../components/Logo";
+import BookPreview from "../book/BookPreview";
 import MathText from "../MathText";
 import { useCountUp } from "../hooks";
 import {
@@ -197,7 +197,7 @@ export default function Builder() {
     return { c, approved, pending: items.length - approved };
   }, [items]);
 
-  // Sections by subject, class and chapter. Numbering runs through the whole book.
+  // Chapter totals for the sidebar.
   const sections = useMemo(() => {
     const groups: { subject: string; cls: string; chapter: string; qs: Question[] }[] = [];
     items.forEach((q) => {
@@ -208,12 +208,7 @@ export default function Builder() {
       }
       g.qs.push(q);
     });
-    let n = 0;
-    return groups.map((g) => {
-      const start = n + 1;
-      n += g.qs.length;
-      return { ...g, start };
-    });
+    return groups;
   }, [items]);
 
   function toggleQuestion(q: Question) {
@@ -572,60 +567,16 @@ export default function Builder() {
         </div>
 
         {showPreview && (
-          <section className="preview-wrap" id="book-preview" ref={previewRef}>
-            <div className="book-page">
-              <div className="book-cover">
-                <Logo size={90} />
-                <h2>{title.trim() || "Custom Study Material"}</h2>
-                <div className="inst">{inst.trim() || "Your Institution"}</div>
-                <div className="learn">Learn · Practice · Excel</div>
-              </div>
-
-              {sections.length === 0 ? (
-                <div className="empty">Select questions above to start building your book.</div>
-              ) : (
-                sections.map((sec, idx) => (
-                  <div key={`${sec.subject}-${sec.cls}-${sec.chapter}`}>
-                    {(idx === 0 || sections[idx - 1].subject !== sec.subject) && (
-                      <h3 className="bk-sub">{sec.subject}</h3>
-                    )}
-                    <h4 className="bk-chap">
-                      {sec.chapter} <span className="muted small">({sec.cls})</span>
-                    </h4>
-                    <ol className="bk-list" start={sec.start}>
-                      {sec.qs.map((q) => (
-                        <li key={keyOf(q)}>
-                          <span className={`bk-tag ${diffClass(q.difficulty)}`}>[{q.difficulty}]</span> <MathText text={q.text} />
-                          <ul className="bk-options">
-                            {OPTION_KEYS.filter((k) => q.options?.[k]).map((k) => (
-                              <li key={k}>
-                                <b>({k})</b> <MathText text={q.options[k] ?? ""} />
-                              </li>
-                            ))}
-                          </ul>
-                          <div className="ans-space" />
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                ))
-              )}
-            </div>
-            <div className="preview-actions">
-              <button
-                className="btn btn-ghost"
-                onClick={() => {
-                  setShowPreview(false);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-              >
-                Close preview
-              </button>
-              <button className="btn btn-gold" onClick={() => window.print()}>
-                Print / Save as PDF
-              </button>
-            </div>
-          </section>
+          <BookPreview
+            ref={previewRef}
+            items={items}
+            title={title}
+            inst={inst}
+            onClose={() => {
+              setShowPreview(false);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
         )}
       </main>
 

@@ -244,21 +244,6 @@ section { padding: 72px 0; }
 
 /* ---------- Book preview (screen + print) ---------- */
 .preview-wrap { margin-top: 48px; scroll-margin-top: 90px; animation: rise 0.45s var(--ease) backwards; }
-.book-page { background: #fff; color: #111; border-radius: 6px; max-width: 850px; margin: 0 auto; padding: 40px 50px; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65); overflow-wrap: anywhere; }
-.book-cover { background: linear-gradient(165deg, #1c1c1c, #050505); color: var(--text); border-radius: 6px; padding: 50px 30px; text-align: center; border: 3px solid var(--gold); margin-bottom: 30px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.book-cover h2 { font-family: var(--display); font-size: 34px; margin: 12px 0 6px; }
-.book-cover .inst { color: var(--gold); letter-spacing: 2px; font-size: 14px; text-transform: uppercase; }
-.book-cover .learn { color: var(--muted); margin-top: 14px; letter-spacing: 2px; font-size: 13px; }
-.bk-sub { font-size: 22px; color: #000; border-bottom: 3px solid #e8b84a; padding-bottom: 4px; margin: 26px 0 10px; }
-.bk-chap { font-size: 16px; color: #5a4306; margin: 16px 0 6px; }
-.bk-chap .muted { color: #666; }
-.bk-list { padding-left: 24px; }
-.bk-list li { margin-bottom: 14px; font-size: 14px; line-height: 1.6; }
-.bk-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; margin-right: 4px; }
-.bk-list .ans-space { height: 40px; border-bottom: 1px dotted #bbb; margin-top: 6px; }
-.bk-list .diff-easy { color: #2e7d32; }
-.bk-list .diff-medium { color: #8a6100; }
-.bk-list .diff-hard { color: #c62828; }
 .preview-actions { display: flex; justify-content: center; margin-top: 24px; }
 
 /* ---------- Footer ---------- */
@@ -272,9 +257,6 @@ section { padding: 72px 0; }
   body { background: #fff; min-height: 0; }
   .builder-page { max-width: none; padding: 0; }
   .page, .preview-wrap { animation: none; margin: 0; }
-  .book-page { box-shadow: none; border-radius: 0; max-width: none; padding: 0; }
-  .bk-sub, .bk-chap { break-after: avoid; }
-  .bk-list > li { break-inside: avoid; }
 }
 
 /* ---------- Responsive ---------- */
@@ -317,7 +299,6 @@ section { padding: 72px 0; }
   .brand svg { width: 42px; height: 42px; }
   .brand-name { font-size: 14px; }
   .login-card { padding: 28px 20px; }
-  .book-page { padding: 20px 16px; }
   .qcard { padding: 16px; }
   .qfoot .btn { width: 100%; }
   .starter-row span { font-size: 15px; }

@@ -31,21 +31,12 @@
 }
 .opt-list b { color: var(--gold); margin-right: 6px; }
 
-.bk-options {
-  list-style: none;
-  padding: 0;
-  margin: 6px 0 0;
-  font-size: 14px;
-}
-.bk-options li { margin: 2px 0; }
-.bk-options b { margin-right: 6px; }
-
 .book-stats { font-size: 13px; margin-top: 4px; }
 
 .load-more { display: flex; justify-content: center; margin: 18px 0 4px; }
 
 /* Question text: keep line breaks from the source. */
-.qtext, .bk-list li { white-space: pre-line; }
+.qtext { white-space: pre-line; }
 .math-text .katex { font-size: 1.05em; }
 .katex-error { color: #f08a7a; font-family: monospace; }
 

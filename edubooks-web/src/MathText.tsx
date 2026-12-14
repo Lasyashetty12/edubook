@@ -70,7 +70,7 @@ function renderTextChunk(text: string, keyPrefix: string) {
 const IMAGE_PLACEHOLDER = /\{\{IMG::([^}\s]+)\}\}/g;
 
 /** Shows question text with LaTeX rendered as maths and {{IMG::url}} placeholders as pictures. */
-export default function MathText({ text }: { text: string }) {
+export default function MathText({ text, eager }: { text: string; eager?: boolean }) {
   const nodes = useMemo(() => {
     const out: React.ReactNode[] = [];
     let cursor = 0;
@@ -85,7 +85,7 @@ export default function MathText({ text }: { text: string }) {
           className="q-img"
           src={match[1]}
           alt="Question figure"
-          loading="lazy"
+          loading={eager ? "eager" : "lazy"}
         />
       );
       cursor = at + match[0].length;
@@ -93,7 +93,7 @@ export default function MathText({ text }: { text: string }) {
     }
     if (cursor < source.length) out.push(...renderTextChunk(source.slice(cursor), `t${index}`));
     return out;
-  }, [text]);
+  }, [text, eager]);
 
   return <span className="math-text">{nodes}</span>;
 }
