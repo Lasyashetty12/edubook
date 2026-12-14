@@ -1,0 +1,57 @@
+/* Builder page additions. Loaded after styles.css. */
+
+.diff-easy { color: #7fd69a; }
+.diff-medium { color: #e8b84a; }
+.diff-hard { color: #f08a7a; }
+
+.tag-approved { color: #7fd69a; border-color: #2c5a3a; }
+.tag-pending { color: #e8b84a; border-color: #5a4a1e; }
+
+.notice {
+  border: 1px solid #5a4a1e;
+  background: rgba(232, 184, 74, 0.08);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.notice a { color: var(--gold); }
+.notice-error { border-color: #7a2a2a; background: rgba(200, 60, 60, 0.12); }
+
+.toolbar-note { font-size: 12px; margin-left: 8px; }
+
+.opt-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.opt-list b { color: var(--gold); margin-right: 6px; }
+
+.bk-options {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+.bk-options li { margin: 2px 0; }
+.bk-options b { margin-right: 6px; }
+
+.book-stats { font-size: 13px; margin-top: 4px; }
+
+.load-more { display: flex; justify-content: center; margin: 18px 0 4px; }
+
+/* Question text: keep line breaks from the source. */
+.qtext, .bk-list li { white-space: pre-line; }
+.math-text .katex { font-size: 1.05em; }
+.katex-error { color: #f08a7a; font-family: monospace; }
+
+/* Question figures */
+.q-img { display: block; max-width: 100%; height: auto; margin: 8px 0; border-radius: 6px; background: #fff; }
+
+/* Keep question figures a readable size on screen and in print */
+.q-img { width: auto; max-width: min(100%, 380px); max-height: 260px; object-fit: contain; }
+@media print { .q-img { max-width: 260px; max-height: 200px; } }

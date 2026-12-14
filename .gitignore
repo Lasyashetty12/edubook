@@ -1,0 +1,20 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+staticfiles/
+*.sqlite3
+*.log
+*.tsbuildinfo
+.vercel/
+.DS_Store
+
+# Old local copy, not part of this project
+/django-erp/
