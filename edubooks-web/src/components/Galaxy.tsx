@@ -96,14 +96,23 @@ export default function Galaxy() {
       ctx!.globalAlpha = 1;
     }
 
+    // Half the frame rate is enough for slow drifting glitter and leaves time for the page.
+    let waited = 0;
+    function tick(time: number, delta: number) {
+      waited += delta;
+      if (waited < 30) return;
+      draw(time, waited);
+      waited = 0;
+    }
+
     function resize() {
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+      const ratio = 1; // soft glows look the same, at under half the pixels
       w = window.innerWidth;
       h = window.innerHeight;
       canvas!.width = w * ratio;
       canvas!.height = h * ratio;
       ctx!.setTransform(ratio, 0, 0, ratio, 0, 0);
-      const count = Math.min(190, Math.round((w * h) / 6500));
+      const count = Math.min(90, Math.round((w * h) / 12000));
       stars = Array.from({ length: count }, () => newStar());
       if (still) draw();
     }
@@ -132,10 +141,10 @@ export default function Galaxy() {
       window.addEventListener("pointerdown", burst, { passive: true });
       window.addEventListener("pointerup", release, { passive: true });
       document.documentElement.addEventListener("pointerleave", leave);
-      gsap.ticker.add(draw);
+      gsap.ticker.add(tick);
     }
     return () => {
-      gsap.ticker.remove(draw);
+      gsap.ticker.remove(tick);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerdown", burst);

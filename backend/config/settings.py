@@ -90,10 +90,17 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 DATABASES = {
     "default": {
-        **dj_database_url.parse(os.environ["DJANGO_DB_URL"], conn_max_age=60),
+        **dj_database_url.parse(os.environ["DJANGO_DB_URL"], conn_max_age=600, conn_health_checks=True),
         "OPTIONS": {"sslmode": "require"},
     }
 }
+
+# scrypt checks a password several times faster than Django's default on a small server.
+# Older hashes still work and are upgraded the next time that person signs in.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.ScryptPasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators

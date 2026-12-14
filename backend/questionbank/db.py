@@ -38,7 +38,7 @@ def _pool_for(subject: str, cls: str) -> ConnectionPool:
                 kwargs=_connect_options(),
                 min_size=0,   # no idle connections kept open when nobody is using the builder
                 max_size=2,   # at most two connections per database
-                max_idle=60,  # close connections idle for a minute
+                max_idle=600,  # opening a connection takes seconds, so keep it for ten minutes
                 timeout=15,
                 open=True,
             )

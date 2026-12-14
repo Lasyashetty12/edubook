@@ -3,7 +3,6 @@ import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Galaxy from "./components/Galaxy";
-import { useSmoothScroll } from "./smoothScroll";
 
 // The builder pulls in KaTeX, so it is only downloaded when someone opens it.
 const Builder = lazy(() => import("./pages/Builder"));
@@ -14,7 +13,6 @@ export default function App() {
 
   // The builder and portal stay calm: they are working screens.
   const showcase = pathname !== "/builder" && pathname !== "/admin";
-  useSmoothScroll(showcase);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });

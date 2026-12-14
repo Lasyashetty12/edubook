@@ -101,6 +101,11 @@ export function fetchQuestions(query: QuestionQuery): Promise<QuestionPage> {
 
 // ---- Sign in / sign out (Django session login) ----
 
+/** A free Render service sleeps when idle. Asking early means it is awake by the time someone signs in. */
+export function wakeServer() {
+  fetch(`${API_BASE}/api/auth/csrf/`, { credentials: "include" }).catch(() => undefined);
+}
+
 let csrfToken: string | null = null;
 
 async function getCsrfToken(): Promise<string> {

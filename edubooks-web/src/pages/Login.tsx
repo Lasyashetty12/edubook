@@ -13,6 +13,13 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    if (!busy) return setSlow(false);
+    const timer = window.setTimeout(() => setSlow(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, [busy]);
 
   useTilt(".login-card", 6);
 
@@ -110,6 +117,11 @@ export default function Login() {
           <button className="btn btn-gold wide" type="submit" disabled={busy}>
             {busy ? "Signing in…" : "Sign in"}
           </button>
+          {slow && (
+            <p className="muted small" role="status">
+              The server is waking up. The first sign-in after a quiet spell can take about a minute.
+            </p>
+          )}
         </form>
       </main>
     </>
