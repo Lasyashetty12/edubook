@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
+import { fetchMe } from "./api";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
@@ -17,6 +18,12 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname]);
+
+  // The API sleeps on the free hosting plan. A harmless request on arrival wakes it
+  // while the page is loading, so the first sign-in doesn't wait for a cold start.
+  useEffect(() => {
+    fetchMe().catch(() => undefined);
+  }, []);
 
   return (
     <Suspense

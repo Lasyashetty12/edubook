@@ -6,6 +6,7 @@ import MathText from "../MathText";
 import { useCountUp } from "../hooks";
 import {
   AuthRequiredError,
+  fetchMe,
   fetchMeta,
   fetchQuestions,
   logout,
@@ -95,6 +96,25 @@ export default function Builder() {
   const requestId = useRef(0);
 
   const navigate = useNavigate();
+  const [checking, setChecking] = useState(true);
+
+  // The builder is for signed-in users only. Check the session before showing anything.
+  useEffect(() => {
+    let alive = true;
+    fetchMe()
+      .then((me) => {
+        if (!alive) return;
+        if (me) setChecking(false);
+        else navigate("/login", { replace: true });
+      })
+      .catch(() => {
+        if (alive) navigate("/login", { replace: true });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [navigate]);
+
   async function signOut() {
     await logout().catch(() => undefined);
     navigate("/", { replace: true });
@@ -258,6 +278,15 @@ export default function Builder() {
     setShowPreview(true);
     // Wait for the preview to render before scrolling to it.
     requestAnimationFrame(() => previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
+  if (checking) {
+    return (
+      <div className="route-loading" role="status">
+        <span className="loader" />
+        Checking your sign-in…
+      </div>
+    );
   }
 
   return (
