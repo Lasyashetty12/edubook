@@ -25,7 +25,7 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+html { scroll-padding-top: 96px; }
 h1, h2, h3, h4 { text-wrap: balance; }
 ::selection { background: var(--gold); color: #111; }
 :focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
@@ -87,7 +87,7 @@ a { color: inherit; }
 /* ---------- Header ---------- */
 .site-header {
   position: sticky; top: 0; z-index: 20;
-  background: rgba(8, 8, 8, 0.6); backdrop-filter: blur(10px);
+  background: rgba(8, 8, 8, 0.82);
   border-bottom: 1px solid transparent; transition: background 0.25s, border-color 0.25s;
 }
 .site-header.scrolled { background: rgba(6, 6, 6, 0.94); border-color: var(--line-soft); }
@@ -369,10 +369,10 @@ section.container:not(.hero) { padding-top: 72px; padding-bottom: 72px; }
 
 /* A receding grid floor under the hero */
 .floor { position: absolute; z-index: -1; left: calc(50% - 50vw); width: 100vw; bottom: 0; height: 42%; overflow: hidden; pointer-events: none; perspective: 320px; -webkit-mask-image: linear-gradient(transparent, #000 60%, transparent); mask-image: linear-gradient(transparent, #000 60%, transparent); }
-.floor::before { content: ""; position: absolute; inset: -60% -50% 0; transform-origin: 50% 100%; transform: rotateX(64deg); background:
+.floor::before { content: ""; position: absolute; inset: -60% -50% -64px; transform-origin: 50% 100%; transform: rotateX(64deg); background:
   repeating-linear-gradient(90deg, rgba(232, 184, 74, 0.22) 0 1px, transparent 1px 64px),
-  repeating-linear-gradient(rgba(232, 184, 74, 0.22) 0 1px, transparent 1px 64px); animation: floor 3s linear infinite; }
-@keyframes floor { to { background-position: 0 64px, 0 64px; } }
+  repeating-linear-gradient(rgba(232, 184, 74, 0.22) 0 1px, transparent 1px 64px); animation: floor 3s linear infinite; will-change: transform; }
+@keyframes floor { from { transform: rotateX(64deg) translateY(-64px); } to { transform: rotateX(64deg) translateY(0); } }
 
 /* ---------- Book and orbiting planets ---------- */
 .scene { --bh: clamp(230px, 50svh, 320px); position: relative; width: min(460px, 100%); height: calc(var(--bh) * 1.4); }
