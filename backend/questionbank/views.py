@@ -4,6 +4,27 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import services
+from psycopg import OperationalError
+from psycopg_pool import PoolTimeout
+import functools
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+def database_guard(view):
+    """A paused, unreachable or busy question database gives 503, not a generic 500."""
+    @functools.wraps(view)
+    def wrapped(self, request, *args, **kwargs):
+        try:
+            return view(self, request, *args, **kwargs)
+        except (OperationalError, PoolTimeout):
+            logger.exception("Question database unavailable")
+            return Response(
+                {"detail": "The question database is temporarily unavailable. Please try again in a minute."},
+                status=503,
+            )
+    return wrapped
 from .accounts import DEMO_QUESTIONS, demo_expires
 
 
@@ -29,6 +50,7 @@ class QuestionMetaView(APIView):
     """Chapters and exams for one subject and class, for the filter dropdowns."""
     permission_classes = [IsAuthenticated]
 
+    @database_guard
     def get(self, request):
         subject, cls, bad = _route(request)
         if bad is not None:
@@ -43,6 +65,7 @@ class QuestionListView(APIView):
     """One page of questions for one subject and class."""
     permission_classes = [IsAuthenticated]
 
+    @database_guard
     def get(self, request):
         subject, cls, bad = _route(request)
         if bad is not None:

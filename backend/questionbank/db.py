@@ -40,6 +40,7 @@ def _pool_for(subject: str, cls: str) -> ConnectionPool:
                 max_size=2,   # at most two connections per database
                 max_idle=600,  # opening a connection takes seconds, so keep it for ten minutes
                 timeout=15,
+                check=ConnectionPool.check_connection,
                 open=True,
             )
             _pools[env_key] = pool
